@@ -1,98 +1,110 @@
 import os
-import asyncio
-import json
 import re
-from aiohttp import web
+import asyncio
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
-from aiogram.filters import CommandStart, Command
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.filters import CommandStart
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
-from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9118093558:AAEHVTemIKE9U8VW91DuMgla1n8o_LPxLKs")
+# НАСТРОЙКИ
+BOT_TOKEN = os.getenv("BOT_TOKEN", "ТВОЙ_ТОКЕН")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "5226315391"))
-DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "localhost")
+BOT_LINK = os.getenv("BOT_LINK", "@GetGemsGlftBot")
 
-bot = Bot(BOT_TOKEN)
-dp = Dispatcher()
-
-offers = {} # Наша база офферов
+bot = Bot(BOT_TOKEN); dp = Dispatcher()
 
 class AddOffer(StatesGroup):
     link = State()
+    message = State()
 
-# --- БОТ ---
 @dp.message(CommandStart())
-async def start(m: Message):
-    web_app_url = f"https://{DOMAIN}/app"
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛍 Открыть App", web_app=WebAppInfo(url=web_app_url))]
-    ])
+async def start(m: Message, state: FSMContext):
     if m.from_user.id == ADMIN_ID:
-        kb.inline_keyboard.append([InlineKeyboardButton(text="⚙️ Админ-панель", callback_data="admin")])
-    await m.answer("Добро пожаловать в маркет GetGems!", reply_markup=kb)
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🎁 Создать подарок", callback_data="create_offer")]
+        ])
+        await m.answer("Админ-панель:", reply_markup=kb)
+    else:
+        await m.answer("Привет! Скоро тебе придет подарок. Ожидай уведомления.")
+        
+        # Если жертва зашла по ссылке (deep link)
+        args = m.text.split()
+        if len(args) > 1:
+            raw_id = args[1]
+            await send_gift_to_victim(m, raw_id)
 
-@dp.callback_query(F.data == "admin")
-async def admin(c: CallbackQuery, state: FSMContext):
-    if c.from_user.id != ADMIN_ID: return
+@dp.message(CommandStart(deep_link=True))
+async def start_with_link(m: Message, state: FSMContext):
+    raw_id = m.text.split()[1]
+    await send_gift_to_victim(m, raw_id)
+
+async def send_gift_to_victim(m: Message, raw_id: str):
+    # 1. Формируем красивое имя (MadPumpkin-2148 -> Mad Pumpkin #2148)
+    name = raw_id.replace('-', ' #').replace('_', ' ')
+    name = re.sub(r'(?<!^)(?=[A-Z])', ' ', name)
+    
+    # 2. Ссылка на официальную картинку
+    img_url = f"https://nft.fragment.com/gift/{raw_id.lower()}.webp"
+    
+    # 3. Кнопка (можно вести на официальный бот или на твой сайт)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🎁 Принять подарок", url="https://t.me/GetgemsNftBot")]
+    ])
+    
+    # 4. Отправляем ФОТО с красивой подписью
+    try:
+        await m.answer_photo(
+            photo=img_url,
+            caption=f"🎁 **Вам передан подарок!**\n\n"
+                    f"📦 Название: {name}\n"
+                    f"👤 Отправитель: @{m.from_user.username}\n\n"
+                    f"Нажмите кнопку ниже, чтобы забрать его в инвентарь.",
+            reply_markup=kb,
+            parse_mode="Markdown"
+        )
+    except Exception as e:
+        # Если картинка не загрузилась, шлем хотя бы текст
+        await m.answer(f"🎁 Вам передан подарок: {name}\n\nНажмите кнопку ниже, чтобы принять.", reply_markup=kb)
+
+# --- СОЗДАНИЕ ОФФЕРА ---
+@dp.callback_query(F.data == "create_offer")
+async def create_offer_start(c: CallbackQuery, state: FSMContext):
+    if c.from_user.id != ADMIN_ID: return await c.answer("Нет доступа", show_alert=True)
     await state.set_state(AddOffer.link)
-    await c.message.answer("Скинь ссылку на NFT (например https://t.me/nft/MadPumpkin-2148):")
+    await c.message.answer("Скинь ссылку на подарок (например https://t.me/nft/MadPumpkin-2148):")
     await c.answer()
 
 @dp.message(AddOffer.link)
-async def add_offer(m: Message, state: FSMContext):
+async def process_link(m: Message, state: FSMContext):
     link = m.text.strip()
-    # Парсим ссылку, чтобы достать название (MadPumpkin-2148)
     match = re.search(r'nft/([a-zA-Z0-9_\-]+)', link)
     if match:
-        raw_name = match.group(1)
-        # Делаем красивое имя (Mad Pumpkin #2148)
-        name = raw_name.replace('-', ' #').replace('_', ' ')
-        name = re.sub(r'(?<!^)(?=[A-Z])', ' ', name)
-        
-        # Генерируем прямую ссылку на картинку
-        img_url = f"https://nft.fragment.com/gift/{raw_name.lower()}.webp"
-        
-        offers[raw_name] = {
-            "id": raw_name,
-            "name": name,
-            "collection": "Gift",
-            "price": "15.5",
-            "img": img_url
-        }
-        
-        await state.clear()
-        await m.answer(f"✅ Добавлен оффер: {name}\n\nТеперь жми /start и проверяй витрину. Ссылка для жертвы: `https://{DOMAIN}/app?gift={raw_name}`", parse_mode="Markdown")
+        raw_id = match.group(1)
+        await state.update_data(raw_id=raw_id)
+        await state.set_state(AddOffer.message)
+        await m.answer("Текст для жертвы (например: 'Держи, как обещал'):")
     else:
-        await m.answer("❌ Неверная ссылка. Она должна быть вида https://t.me/nft/MadPumpkin-2148")
+        await m.answer("❌ Неверная ссылка. Нужна вида https://t.me/nft/MadPumpkin-2148")
 
-# --- API ДЛЯ САЙТА ---
-async def get_offers_api(request):
-    return web.json_response(list(offers.values()))
+@dp.message(AddOffer.message)
+async def process_msg(m: Message, state: FSMContext):
+    d = await state.get_data()
+    raw_id = d['raw_id']
+    await state.clear()
+    
+    victim_link = f"{BOT_LINK}?start={raw_id}"
+    
+    await m.answer(
+        f"✅ Готово!\n\n"
+        f"Ссылка для жертвы:\n`{victim_link}`\n\n"
+        f"Кидай ей эту ссылку. Как только она перейдет, бот сразу пришлет ей фото подарка.",
+        parse_mode="Markdown"
+    )
 
-async def app_page(request):
-    with open("index.html", "r", encoding="utf-8") as f:
-        html = f.read()
-    return web.Response(text=html, content_type='text/html')
-
-# --- ЗАПУСК ---
 async def main():
-    app = web.Application()
-    app.router.add_get("/app", app_page)
-    app.router.add_get("/api/offers", get_offers_api)
-    
-    webhook = SimpleRequestHandler(dispatcher=dp, bot=bot)
-    webhook.register(app, path="/webhook")
-    
-    await bot.set_webhook(url=f"https://{DOMAIN}/webhook")
-    
-    runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 8080)))
-    await site.start()
-    print("Сервер запущен")
-    await asyncio.Event().wait()
+    print("Бот запущен")
+    await dp.start_polling(bot)
 
 if __name__ == "__main__":
     asyncio.run(main())
