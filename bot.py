@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
 
 # НАСТРОЙКИ
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9174309994:AAGmDDv_wzHnApCW07XLvX3WpBVFwCME4NI")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9182735047:AAGwjOr2aiOnVLYbrURD1uETfJWB6uQOVSI")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "5226315391"))
 BOT_LINK = os.getenv("BOT_LINK", "@GetGemsGlftBot")
 
