@@ -6,22 +6,23 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <title>GetGems</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
         body { background-color: #000000; color: #ffffff; padding-bottom: 70px; }
         
         .top-nav { display: flex; padding: 15px 15px 10px; gap: 20px; overflow-x: auto; border-bottom: 1px solid #222; }
-        .top-nav a { color: #888; text-decoration: none; font-size: 16px; font-weight: 600; white-space: nowrap; }
+        .top-nav a { color: #888; text-decoration: none; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
         .top-nav a.active { color: #fff; border-bottom: 2px solid #fff; padding-bottom: 5px; }
 
         .search-area { padding: 15px; }
-        .search-bar { background: #1c1c1e; border-radius: 10px; padding: 10px 15px; color: #888; display: flex; align-items: center; font-size: 14px; }
+        .search-bar { background: #1c1c1e; border-radius: 10px; padding: 10px 15px; color: #888; display: flex; align-items: center; font-size: 14px; cursor: text;}
         .filters { display: flex; gap: 10px; margin-top: 10px; overflow-x: auto; }
-        .filter-btn { background: #1c1c1e; border: 1px solid #333; border-radius: 20px; padding: 8px 15px; font-size: 14px; white-space: nowrap; color: #fff; }
+        .filter-btn { background: #1c1c1e; border: 1px solid #333; border-radius: 20px; padding: 8px 15px; font-size: 14px; white-space: nowrap; color: #fff; cursor: pointer;}
 
         .banner { background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%); border-radius: 15px; margin: 0 15px 20px; padding: 20px; text-align: center; color: #fff; font-weight: bold; font-size: 18px;}
 
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 15px; }
-        .card { background: #1c1c1e; border-radius: 15px; overflow: hidden; position: relative; cursor: pointer; }
+        .card { background: #1c1c1e; border-radius: 15px; overflow: hidden; position: relative; cursor: pointer; transition: transform 0.1s;}
+        .card:active { transform: scale(0.97); }
         .card-img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #333; }
         .card-info { padding: 10px; }
         .card-title { font-size: 14px; font-weight: 500; color: #fff; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
@@ -30,21 +31,36 @@
         
         .connect-btn { background: #007aff; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-weight: bold; font-size: 14px; margin: 15px; width: calc(100% - 30px); cursor: pointer;}
 
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #111; display: flex; justify-content: space-around; padding: 10px 0 20px; border-top: 1px solid #222; }
-        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; font-size: 10px; gap: 5px; text-decoration: none; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #111; display: flex; justify-content: space-around; padding: 10px 0 20px; border-top: 1px solid #222; z-index: 10;}
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; font-size: 10px; gap: 5px; text-decoration: none; cursor: pointer;}
         .nav-item.active { color: #007aff; }
         .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
+
+        /* Экран деталей подарка */
+        #detail-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 100; display: none; flex-direction: column;
+            padding-bottom: 20px; overflow-y: auto;
+        }
+        .detail-header { padding: 15px; display: flex; align-items: center; }
+        .back-btn { background: #1c1c1e; border: none; color: #fff; font-size: 20px; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .detail-img-container { padding: 20px; display: flex; justify-content: center; }
+        .detail-img { width: 80%; border-radius: 20px; }
+        .detail-info { padding: 0 20px; }
+        .detail-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        .detail-price { font-size: 20px; color: #007aff; font-weight: bold; margin-bottom: 20px; }
+        .buy-btn { background: #007aff; color: #fff; border: none; border-radius: 15px; padding: 15px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; }
     </style>
 </head>
 <body>
     <div class="top-nav">
-        <a href="#" class="active">Подарки</a>
-        <a href="#">Номера</a>
-        <a href="#">Юзернеймы</a>
-        <a href="#">Сделки</a>
+        <a class="active" onclick="tg.showAlert('Раздел Подарки')">Подарки</a>
+        <a onclick="tg.showAlert('Раздел Номера')">Номера</a>
+        <a onclick="tg.showAlert('Раздел Юзернеймы')">Юзернеймы</a>
+        <a onclick="tg.showAlert('Раздел Сделки')">Сделки</a>
     </div>
 
-    <button class="connect-btn" id="connect-btn">Подключить кошелек</button>
+    <button class="connect-btn" onclick="tg.showAlert('Ошибка подключения кошелька. Сервер перегружен.')">Подключить кошелек</button>
 
     <div class="banner">
         DEALS ARE LIVE!<br>
@@ -54,32 +70,47 @@
     <div class="search-area">
         <div class="search-bar">🔍 Название или опи...</div>
         <div class="filters">
-            <div class="filter-btn">Коллекции ⌄</div>
-            <div class="filter-btn">Backdrop ⌄</div>
-            <div class="filter-btn">Symbol ⌄</div>
+            <div class="filter-btn" onclick="tg.showAlert('Фильтр коллекций')">Коллекции ⌄</div>
+            <div class="filter-btn" onclick="tg.showAlert('Фильтр Backdrop')">Backdrop ⌄</div>
+            <div class="filter-btn" onclick="tg.showAlert('Фильтр Symbol')">Symbol ⌄</div>
         </div>
     </div>
 
     <div class="grid" id="gifts-grid"></div>
 
+    <!-- Экран деталей -->
+    <div id="detail-screen">
+        <div class="detail-header">
+            <button class="back-btn" onclick="closeDetail()">←</button>
+        </div>
+        <div class="detail-img-container">
+            <img id="detail-img" class="detail-img" src="" alt="gift">
+        </div>
+        <div class="detail-info">
+            <div class="detail-title" id="detail-title">Название</div>
+            <div class="detail-price" id="detail-price">0 TON</div>
+            <button class="buy-btn" onclick="tg.showAlert('Для покупки необходимо подключить кошелек TON.')">Купить</button>
+        </div>
+    </div>
+
     <div class="bottom-nav">
-        <a href="#" class="nav-item active">
+        <a class="nav-item active" onclick="tg.showAlert('Вы в Маркете')">
             <svg viewBox="0 0 24 24"><path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12zm-7-8c-1.66 0-3-1.34-3-3H7c0 2.76 2.24 5 5 5s5-2.24 5-5h-2c0 1.66-1.34 3-3 3z"/></svg>
             Маркет
         </a>
-        <a href="#" class="nav-item">
+        <a class="nav-item" onclick="tg.showAlert('Раздел Звёзды')">
             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
             Звёзды
         </a>
-        <a href="#" class="nav-item">
+        <a class="nav-item" onclick="tg.showAlert('Раздел Каталог')">
             <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
             Каталог
         </a>
-        <a href="#" class="nav-item">
+        <a class="nav-item" onclick="tg.showAlert('Раздел Корзина')">
             <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
             Корзина
         </a>
-        <a href="#" class="nav-item">
+        <a class="nav-item" onclick="tg.showAlert('Раздел Профиль')">
             <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             Профиль
         </a>
@@ -90,12 +121,7 @@
         tg.ready();
         tg.expand();
 
-        // Подключаем кнопку кошелька
-        document.getElementById('connect-btn').onclick = () => {
-            tg.showAlert("Ошибка подключения. Попробуйте позже.");
-        };
-
-        // Базовые подарки для витрины
+        // Рабочие ссылки на картинки подарков Telegram
         const baseGifts = [
             { name: "Top Hat #4111", price: "15,5", img: "https://nft.fragment.com/gift/tophat-4111.webp" },
             { name: "Top Hat #10753", price: "19", img: "https://nft.fragment.com/gift/tophat-10753.webp" },
@@ -105,7 +131,7 @@
 
         const grid = document.getElementById('gifts-grid');
         
-        baseGifts.forEach(gift => {
+        baseGifts.forEach((gift, index) => {
             const card = document.createElement('div');
             card.className = 'card';
             card.innerHTML = `
@@ -115,9 +141,23 @@
                     <div class="card-price"><span>💎</span> ${gift.price}</div>
                 </div>
             `;
-            card.onclick = () => tg.showAlert("Покупка временно недоступна.");
+            
+            // Открытие окна деталей
+            card.onclick = () => openDetail(gift);
             grid.appendChild(card);
         });
+
+        function openDetail(gift) {
+            document.getElementById('detail-img').src = gift.img;
+            document.getElementById('detail-title').innerText = gift.name;
+            document.getElementById('detail-price').innerText = gift.price + ' TON';
+            document.getElementById('detail-screen').style.display = 'flex';
+            tg.expand();
+        }
+
+        function closeDetail() {
+            document.getElementById('detail-screen').style.display = 'none';
+        }
     </script>
 </body>
 </html>
