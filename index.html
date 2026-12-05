@@ -4,116 +4,408 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <title>GetGems</title>
+    <title>Getgems</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background: #000; color: #fff; padding-bottom: 70px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #000000; color: #ffffff; padding-bottom: 70px; overflow-x: hidden; }
         
         .page { display: none; }
         .page.active { display: block; }
 
-        .top-nav { display: flex; padding: 15px; gap: 20px; border-bottom: 1px solid #222; overflow-x: auto;}
-        .top-nav a { color: #888; text-decoration: none; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap;}
+        /* Верхнее меню */
+        .top-nav { display: flex; padding: 15px 15px 10px; gap: 20px; overflow-x: auto; border-bottom: 1px solid #222; }
+        .top-nav a { color: #888; text-decoration: none; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
         .top-nav a.active { color: #fff; border-bottom: 2px solid #fff; padding-bottom: 5px; }
 
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 15px; }
-        .card { background: #1c1c1e; border-radius: 15px; overflow: hidden; cursor: pointer; }
-        .card-img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #2c2c2e; }
-        .card-info { padding: 10px; }
-        .card-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .card-price { font-size: 15px; font-weight: bold; margin-top: 5px; color: #007aff;}
+        /* Поиск и фильтры */
+        .search-area { padding: 15px; }
+        .search-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .search-bar { flex-grow: 1; background: #1c1c1e; border-radius: 10px; padding: 10px 15px; color: #888; display: flex; align-items: center; font-size: 14px; }
+        .icon-btn { background: #1c1c1e; border-radius: 10px; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; color: #888; }
         
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #111; display: flex; justify-content: space-around; padding: 10px 0 20px; border-top: 1px solid #222; z-index: 10;}
-        .nav-item { color: #888; font-size: 10px; cursor: pointer; text-align: center;}
-        .nav-item.active { color: #007aff; }
-        .nav-item svg { width: 24px; height: 24px; fill: currentColor; display: block; margin: 0 auto 5px;}
+        .filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { background: #1c1c1e; border: 1px solid #333; border-radius: 20px; padding: 8px 15px; font-size: 14px; white-space: nowrap; color: #fff; }
 
-        .content-box { padding: 20px; text-align: center; color: #888; }
-        .buy-btn { background: #007aff; color: #fff; border-radius: 15px; padding: 15px; font-size: 18px; font-weight: bold; width: 100%; margin-top: 20px; border: none;}
+        /* Сетка карточек */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 15px; }
+        .card { background: #1c1c1e; border-radius: 15px; overflow: hidden; position: relative; cursor: pointer; }
+        .card-img-container { width: 100%; aspect-ratio: 1; background: #2c2c2e; position: relative;}
+        .card-img { width: 100%; height: 100%; object-fit: cover; }
+        .card-badge { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); border-radius: 50%; width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; font-size: 12px; }
+        .card-brand { position: absolute; bottom: 10px; left: 10px; color: #fff; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 5px;}
         
-        #detail-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 100; display: none; flex-direction: column; padding: 20px; overflow-y: auto;}
-        .back-btn { background: #1c1c1e; color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer; }
+        .card-info { padding: 10px; }
+        .card-title { font-size: 14px; font-weight: 500; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .card-subtitle { font-size: 12px; color: #888; margin-bottom: 5px; }
+        .card-price { font-size: 15px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 5px; }
+        .card-price span { color: #007aff; }
+
+        /* Спец-блоки для Номеров и Юзернеймов */
+        .tg-blue-bg { background: linear-gradient(180deg, #1e3a5f, #0d1b2a); }
+        .name-badge { position: absolute; bottom: 10px; left: 10px; padding: 5px 10px; border-radius: 10px; color: #fff; font-weight: bold; font-size: 14px;}
+        .badge-teal { background: #1da1a9; }
+        .badge-green { background: #2e8b57; }
+        .badge-orange { background: #d35400; }
+        .instant-sell { background: #1c1c1e; border-radius: 15px; padding: 20px; text-align: center; margin-bottom: 15px; }
+        .instant-sell .lightning { font-size: 40px; margin-bottom: 10px; }
+        .instant-sell .price { font-size: 24px; font-weight: bold; margin-bottom: 15px; }
+        .sell-btn { background: #007aff; color: #fff; border: none; border-radius: 10px; padding: 10px; width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; }
+
+        /* Меню Сделок */
+        .deal-tabs { display: flex; padding: 0 15px; border-bottom: 1px solid #222; margin-bottom: 15px; }
+        .deal-tab { padding: 15px 0; margin-right: 20px; color: #888; cursor: pointer; font-weight: 600; font-size: 14px;}
+        .deal-tab.active { color: #fff; border-bottom: 2px solid #fff; }
+        .deal-box { padding: 0 15px; }
+        .deal-switcher { background: #1c1c1e; border-radius: 15px; display: flex; margin-bottom: 15px; padding: 5px;}
+        .deal-switch-btn { flex: 1; text-align: center; padding: 10px; border-radius: 10px; color: #888; font-size: 14px; font-weight: bold; cursor: pointer;}
+        .deal-switch-btn.active { background: #333; color: #fff; }
+        .deal-input-group { margin-bottom: 20px; }
+        .deal-input-group label { display: block; color: #888; font-size: 14px; margin-bottom: 10px; }
+        .deal-input { background: #1c1c1e; border-radius: 15px; padding: 15px; color: #fff; display: flex; align-items: center; font-size: 16px; border: 1px solid #333;}
+        .deal-items { display: flex; gap: 10px; margin-bottom: 20px; }
+        .deal-item-slot { flex: 1; aspect-ratio: 1; background: #1c1c1e; border-radius: 15px; display: flex; justify-content: center; align-items: center; font-size: 24px; color: #888; border: 1px solid #333; }
+        .deal-btn { background: #1a365d; color: #8fb4ff; border: none; border-radius: 25px; padding: 15px; width: 100%; font-weight: bold; font-size: 16px; cursor: not-allowed; }
+
+        /* Нижнее меню */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #111; display: flex; justify-content: space-around; padding: 10px 0 20px; border-top: 1px solid #222; z-index: 10;}
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; font-size: 10px; gap: 5px; text-decoration: none; cursor: pointer;}
+        .nav-item.active { color: #007aff; }
+        .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
+
+        /* Экран деталей подарка */
+        #detail-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 100; display: none; flex-direction: column; overflow-y: auto; }
+        .detail-header { padding: 15px; display: flex; justify-content: space-between; }
+        .back-btn, .close-btn { background: #1c1c1e; border: none; color: #fff; font-size: 16px; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+        .detail-img-container { padding: 0 20px; }
+        .detail-img { width: 100%; border-radius: 20px; }
+        .detail-info { padding: 20px; }
+        .detail-title { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .detail-collection { font-size: 14px; color: #888; margin-bottom: 20px; display: flex; align-items: center; gap: 5px;}
+        .detail-price { font-size: 28px; font-weight: bold; margin-bottom: 20px; }
+        .buy-btn { background: #007aff; color: #fff; border: none; border-radius: 15px; padding: 15px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; }
+
+        /* Инвентарь (Профиль) */
+        .inventory-item { background: #1c1c1e; border-radius: 15px; margin: 0 15px 15px; overflow: hidden; }
+        .inv-header { display: flex; padding: 15px; gap: 15px; }
+        .inv-img { width: 80px; height: 80px; border-radius: 15px; object-fit: cover; background: #2c2c2e;}
+        .inv-info { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+        .inv-title { font-size: 16px; font-weight: bold; margin-bottom: 5px; }
+        .inv-price { font-size: 14px; color: #007aff; font-weight: bold; }
+        .inv-timer { background: #2c2c2e; padding: 12px 15px; text-align: center; font-size: 14px; color: #aaa; border-top: 1px solid #333; border-bottom: 1px solid #333;}
+        .inv-action { padding: 15px; }
+        .withdraw-btn { background: #007aff; color: #fff; border: none; border-radius: 10px; padding: 12px; width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; }
     </style>
 </head>
 <body>
-    <!-- МАРКЕТ -->
+    <!-- МАРКЕТ (ПОДАРКИ) -->
     <div id="page-market" class="page active">
         <div class="top-nav">
-            <a class="active">Подарки</a>
-            <a>Номера</a>
-            <a>Юзернеймы</a>
-            <a>Сделки</a>
+            <a class="active" onclick="switchPage('market')">Подарки</a>
+            <a onclick="switchPage('numbers')">Номера</a>
+            <a onclick="switchPage('usernames')">Юзернеймы</a>
+            <a onclick="switchPage('deals')">Сделки</a>
+            <a onclick="switchPage('stickers')">Стикеры</a>
         </div>
-        <div class="grid" id="gifts-grid">
-            <!-- Загрузится через JS -->
+        <div class="search-area">
+            <div class="search-row">
+                <div class="search-bar">🔍 Название или опи...</div>
+                <div class="icon-btn">↓↑</div>
+                <div class="icon-btn">☑️</div>
+            </div>
+            <div class="filters">
+                <div class="filter-btn">⚙️ Коллекции ⌄</div>
+                <div class="filter-btn">Backdrop ⌄</div>
+            </div>
+        </div>
+        <div class="grid" id="market-grid"></div>
+    </div>
+
+    <!-- НОМЕРА -->
+    <div id="page-numbers" class="page">
+        <div class="top-nav">
+            <a onclick="switchPage('market')">Подарки</a>
+            <a class="active">Номера</a>
+            <a onclick="switchPage('usernames')">Юзернеймы</a>
+            <a onclick="switchPage('deals')">Сделки</a>
+            <a onclick="switchPage('stickers')">Стикеры</a>
+        </div>
+        <div class="search-area">
+            <div class="search-row">
+                <div class="search-bar">🔍 Название или опи...</div>
+                <div class="icon-btn">↓↑</div>
+            </div>
+            <div class="filters">
+                <div class="filter-btn">⚙️</div>
+                <div class="filter-btn" style="flex-grow:1; text-align:center;">На продаже ⌄</div>
+            </div>
+        </div>
+        <div style="padding: 0 15px;">
+            <div class="grid" style="padding: 0; margin-bottom: 15px;">
+                <div class="instant-sell">
+                    <div class="lightning">⚡</div>
+                    <div class="price">💎 4 059</div>
+                    <button class="sell-btn" onclick="tg.showAlert('Ошибка: нет доступных номеров')">Продать</button>
+                </div>
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge" style="background:#007aff; width:100%; text-align:center; border-radius: 0; bottom:0;">+888 0716 4873</div>
+                    </div>
+                    <div class="card-info">
+                        <div class="card-subtitle">Anonymous Telegram...</div>
+                        <div class="card-price"><span>💎</span> 3 115</div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid" style="padding:0;">
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge badge-teal" style="width:100%; text-align:center; border-radius: 0; bottom:0;">+888 0407 4931</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge badge-orange" style="width:100%; text-align:center; border-radius: 0; bottom:0;">+888 0597 2142</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- ОСТАЛЬНЫЕ РАЗДЕЛЫ (РАБОЧИЕ) -->
+    <!-- ЮЗЕРНЕЙМЫ -->
+    <div id="page-usernames" class="page">
+        <div class="top-nav">
+            <a onclick="switchPage('market')">Подарки</a>
+            <a onclick="switchPage('numbers')">Номера</a>
+            <a class="active">Юзернеймы</a>
+            <a onclick="switchPage('deals')">Сделки</a>
+            <a onclick="switchPage('stickers')">Стикеры</a>
+        </div>
+        <div class="search-area">
+            <div class="search-row">
+                <div class="search-bar">🔍 Название или опи...</div>
+                <div class="icon-btn">↓↑</div>
+            </div>
+            <div class="filters">
+                <div class="filter-btn">⚙️</div>
+                <div class="filter-btn" style="flex-grow:1; text-align:center;">На аукционе ⌄</div>
+            </div>
+        </div>
+        <div style="padding: 0 15px;">
+            <div class="grid" style="padding: 0; margin-bottom: 15px;">
+                <div class="instant-sell">
+                    <div class="lightning">⚡</div>
+                    <div class="price">💎 6,26</div>
+                    <button class="sell-btn" onclick="tg.showAlert('Ошибка: нет доступных юзернеймов')">Продать</button>
+                </div>
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge badge-teal" style="width:100%; text-align:center; border-radius: 0; bottom:0;">@hacker</div>
+                    </div>
+                    <div class="card-info">
+                        <div class="card-subtitle">hacker.t.me</div>
+                        <div class="card-price"><span>💎</span> 1122 891</div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid" style="padding:0;">
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge badge-green" style="width:100%; text-align:center; border-radius: 0; bottom:0;">@awesome</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-img-container tg-blue-bg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" style="width:50%; margin:25% auto; display:block;">
+                        <div class="name-badge badge-green" style="width:100%; text-align:center; border-radius: 0; bottom:0;">@yaso</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- СДЕЛКИ -->
+    <div id="page-deals" class="page">
+        <div class="top-nav">
+            <a onclick="switchPage('market')">Подарки</a>
+            <a onclick="switchPage('numbers')">Номера</a>
+            <a onclick="switchPage('usernames')">Юзернеймы</a>
+            <a class="active">Сделки</a>
+            <a onclick="switchPage('stickers')">Стикеры</a>
+        </div>
+        <div class="deal-tabs">
+            <div class="deal-tab active">Создать</div>
+            <div class="deal-tab">Мои сделки</div>
+            <div class="deal-tab">История</div>
+        </div>
+        <div class="deal-box">
+            <div class="deal-switcher">
+                <div class="deal-switch-btn active">Вы отдаёте 0/8</div>
+                <div class="deal-switch-btn">Вы получаете 0/8</div>
+            </div>
+            <div class="deal-input-group">
+                <label>Доплата</label>
+                <div class="deal-input">
+                    <span style="color:#007aff; margin-right:10px;">💎</span> 0
+                </div>
+            </div>
+            <div class="deal-items">
+                <div class="deal-item-slot">+</div>
+                <div class="deal-item-slot">+</div>
+                <div class="deal-item-slot">+</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h3 style="font-size:16px;">Предметы</h3>
+                <div class="filter-btn" style="background:#333;">📁 Коллекции</div>
+            </div>
+            <p style="color:#888; font-size:14px; margin-bottom:20px;">Нет предметов, которые можно отдать в сделку</p>
+            <div style="text-align:center;">
+                <button class="deal-btn" onclick="tg.showAlert('Нет предметов для сделки')">Продолжить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- СТИКЕРЫ -->
+    <div id="page-stickers" class="page">
+        <div class="top-nav">
+            <a onclick="switchPage('market')">Подарки</a>
+            <a onclick="switchPage('numbers')">Номера</a>
+            <a onclick="switchPage('usernames')">Юзернеймы</a>
+            <a onclick="switchPage('deals')">Сделки</a>
+            <a class="active">Стикеры</a>
+        </div>
+        <div class="search-area">
+            <button class="buy-btn" style="margin-bottom:15px; font-size:16px; padding:12px;">+ Добавить стикер</button>
+            <div class="search-row">
+                <div class="search-bar">🔍 Название или опи...</div>
+                <div class="icon-btn">↓↑</div>
+            </div>
+            <div class="filters">
+                <div class="filter-btn">⚙️</div>
+                <div class="filter-btn">Коллекции ⌄</div>
+                <div class="filter-btn">На продаже ⌄</div>
+            </div>
+        </div>
+        <div class="grid" style="padding:0 15px;">
+            <div class="card">
+                <div class="card-img-container" style="background:#3a1500;">
+                    <div style="font-size:80px; text-align:center; line-height:150px;">💍</div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">Wooden Ring of Stren...</div>
+                    <div class="card-price"><span>💎</span> 3,5</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-img-container" style="background:#003a15;">
+                    <div style="font-size:80px; text-align:center; line-height:150px;">💍</div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">Obsidian Ring of Agility</div>
+                    <div class="card-price"><span>💎</span> 4,94</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-img-container" style="background:#b85c00;">
+                    <div style="font-size:80px; text-align:center; line-height:150px;">🦉</div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">Owl</div>
+                    <div class="card-price"><span>💎</span> 2,2</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-img-container" style="background:#000666;">
+                    <div style="font-size:80px; text-align:center; line-height:150px;">🐈</div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">Rainbow Cat</div>
+                    <div class="card-price"><span>💎</span> 1,8</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОСТАЛЬНЫЕ РАЗДЕЛЫ (ЗВЕЗДЫ, КАТАЛОГ, КОРЗИНА) -->
     <div id="page-stars" class="page">
         <div class="top-nav"><a class="active">Звёзды</a></div>
-        <div class="content-box">
-            <h2>Купить звёзды</h2>
-            <p style="margin-top:10px;">1 Star = 1.3 TON</p>
-            <button class="buy-btn" onclick="tg.showAlert('Ошибка оплаты: сервер занят.')">Купить</button>
+        <div class="search-area">
+            <div style="background:#1c1c1e; border-radius:15px; padding:20px; margin-bottom:20px;">
+                <p style="font-size:14px; margin-bottom:10px;">Покупайте звезды для себя или своих друзей</p>
+            </div>
+            <button class="buy-btn" onclick="tg.showAlert('Ошибка сервера.')">Купить</button>
         </div>
     </div>
 
     <div id="page-catalog" class="page">
         <div class="top-nav"><a class="active">Каталог</a></div>
-        <div class="content-box">
-            <h2>Каталог коллекций</h2>
-            <p style="margin-top:10px;">Здесь вы можете найти любые коллекции.</p>
-            <div class="grid" style="grid-template-columns: 1fr 1fr;">
-                <div class="card"><img src="https://nft.fragment.com/collection/durovscap.webp" class="card-img"><div class="card-info"><div class="card-title">Durov's Cap</div></div></div>
-                <div class="card"><img src="https://nft.fragment.com/collection/plushpepe.webp" class="card-img"><div class="card-info"><div class="card-title">Plush Pepe</div></div></div>
+        <div style="padding:15px;">
+            <div style="background: #1c1c1e; border-radius:15px; overflow:hidden; margin-bottom:15px;">
+                <img src="https://nft.fragment.com/collection/durovscap.webp" style="width:100%; height:150px; object-fit:cover;">
+                <div style="padding:15px;"><h3>Anonymous Telegram Numbers</h3><p style="color:#888; font-size:14px;">Floor: 4 200 GRAM</p></div>
             </div>
         </div>
     </div>
 
     <div id="page-cart" class="page">
         <div class="top-nav"><a class="active">Корзина</a></div>
-        <div class="content-box">
-            <h2>Корзина пуста</h2>
-            <p style="margin-top:10px;">Добавьте товары из маркета.</p>
+        <div style="text-align:center; padding:40px 20px; color:#888;">
+            <h2 style="color:#fff;">Корзина пуста</h2>
+            <p>Добавьте подарки из маркета.</p>
         </div>
     </div>
 
+    <!-- ПРОФИЛЬ (ИНВЕНТАРЬ) -->
     <div id="page-profile" class="page">
         <div class="top-nav"><a class="active">Профиль</a></div>
-        <div class="content-box">
-            <h2>Мой профиль</h2>
-            <p style="margin-top:10px;">Кошелек не подключен.</p>
-            <button class="buy-btn" onclick="tg.showAlert('Ошибка привязки кошелька.')">Подключить кошелек</button>
+        <div style="padding: 15px; display:flex; align-items:center; gap:15px; margin-bottom:10px;">
+            <div style="width: 60px; height:60px; border-radius:50%; background:#2c2c2e; display:flex; justify-content:center; align-items:center; font-size:24px;">👤</div>
+            <div>
+                <h2 style="font-size:18px;">Мой профиль</h2>
+                <p style="color:#888; font-size:14px;">Инвентарь</p>
+            </div>
         </div>
+        <div id="inventory-list"></div>
     </div>
 
     <!-- ЭКРАН ДЕТАЛЕЙ -->
     <div id="detail-screen">
-        <button class="back-btn" onclick="closeDetail()">←</button>
-        <img id="detail-img" style="width: 80%; margin: 20px auto; border-radius: 20px;" src="">
-        <h2 id="detail-title"></h2>
-        <p id="detail-price" style="color: #007aff; font-size: 24px; margin-top: 10px;"></p>
-        <button class="buy-btn" onclick="tg.showAlert('Для покупки нужно подключить кошелек.')">Купить</button>
+        <div class="detail-header">
+            <button class="back-btn" onclick="closeDetail()">← Назад</button>
+            <button class="close-btn" onclick="tg.close()">✕</button>
+        </div>
+        <div class="detail-img-container">
+            <img id="detail-img" class="detail-img" src="" alt="gift">
+        </div>
+        <div class="detail-info">
+            <div class="detail-title" id="detail-title">Название</div>
+            <div class="detail-collection" id="detail-collection">Коллекция</div>
+            <div class="detail-price" id="detail-price">0 TON</div>
+            <button class="buy-btn" onclick="tg.showAlert('Для покупки нужно войти через TON.')">Купить сейчас</button>
+        </div>
     </div>
 
     <!-- НИЖНЕЕ МЕНЮ -->
     <div class="bottom-nav">
-        <div class="nav-item active" id="nav-market" onclick="switchPage('market')">
+        <a class="nav-item active" id="nav-market" onclick="switchPage('market')">
             <svg viewBox="0 0 24 24"><path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12zm-7-8c-1.66 0-3-1.34-3-3H7c0 2.76 2.24 5 5 5s5-2.24 5-5h-2c0 1.66-1.34 3-3 3z"/></svg> Маркет
-        </div>
-        <div class="nav-item" id="nav-stars" onclick="switchPage('stars')">
+        </a>
+        <a class="nav-item" id="nav-stars" onclick="switchPage('stars')">
             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg> Звёзды
-        </div>
-        <div class="nav-item" id="nav-catalog" onclick="switchPage('catalog')">
+        </a>
+        <a class="nav-item" id="nav-catalog" onclick="switchPage('catalog')">
             <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg> Каталог
-        </div>
-        <div class="nav-item" id="nav-cart" onclick="switchPage('cart')">
+        </a>
+        <a class="nav-item" id="nav-cart" onclick="switchPage('cart')">
             <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg> Корзина
-        </div>
-        <div class="nav-item" id="nav-profile" onclick="switchPage('profile')">
+        </a>
+        <a class="nav-item" id="nav-profile" onclick="switchPage('profile')">
             <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg> Профиль
-        </div>
+        </a>
     </div>
 
     <script>
@@ -121,35 +413,79 @@
         tg.ready();
         tg.expand();
 
-        // Запрос данных с сервера бота
-        async function loadOffers() {
-            try {
-                const response = await fetch('/api/offers');
-                const offers = await response.json();
-                const grid = document.getElementById('gifts-grid');
-                grid.innerHTML = ''; 
+        // Генерация карточек для Маркета
+        const marketGifts = [
+            { id: 1, name: "UFC Strike #5281", collection: "UFC Strike", price: "61,3", img: "https://nft.fragment.com/gift/ufcstrike-5281.webp" },
+            { id: 2, name: "Whip Cupcake #177853", collection: "Whip Cupcake", price: "9,61", img: "https://nft.fragment.com/gift/whipcupcake-177853.webp" },
+            { id: 3, name: "Duck #15420", collection: "Duck", price: "12,5", img: "https://nft.fragment.com/gift/duck-15420.webp" },
+            { id: 4, name: "Honey Pot #312", collection: "Honey Pot", price: "34,2", img: "https://nft.fragment.com/gift/honeypot-312.webp" }
+        ];
 
-                if (offers.length === 0) {
-                    grid.innerHTML = '<div style="grid-column: span 2; text-align: center; color: #888; padding: 20px;">Пока нет офферов. Добавьте через админку в боте.</div>';
-                    return;
-                }
+        const grid = document.getElementById('market-grid');
+        marketGifts.forEach(gift => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="card-img-container">
+                    <img src="${gift.img}" class="card-img" onerror="this.src='https://nft.fragment.com/gift/durovscap-1.webp'">
+                    <div class="card-badge">N</div>
+                    <div class="card-brand">◢ offchain</div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">${gift.name}</div>
+                    <div class="card-subtitle">${gift.collection}</div>
+                    <div class="card-price"><span>💎</span> ${gift.price}</div>
+                </div>
+            `;
+            card.onclick = () => openDetail(gift);
+            grid.appendChild(card);
+        });
 
-                offers.forEach(gift => {
-                    const card = document.createElement('div');
-                    card.className = 'card';
-                    card.innerHTML = `
-                        <img src="${gift.img}" class="card-img" onerror="this.src='https://nft.fragment.com/gift/durovscap-1.webp'">
-                        <div class="card-info">
-                            <div class="card-title">${gift.name}</div>
-                            <div class="card-price">💎 ${gift.price} TON</div>
-                        </div>
-                    `;
-                    card.onclick = () => openDetail(gift);
-                    grid.appendChild(card);
-                });
-            } catch (e) {
-                console.error("Ошибка загрузки", e);
+        // Логика подарка в профиле (Deep Link)
+        const urlParams = new URLSearchParams(window.location.search);
+        const giftedNFT = urlParams.get('gift') || 'MadPumpkin-2148'; 
+        const giftName = giftedNFT.replace('-', ' #').replace(/([A-Z])/g, ' $1').trim();
+        const giftImg = `https://nft.fragment.com/gift/${giftedNFT.toLowerCase()}.webp`;
+
+        const invList = document.getElementById('inventory-list');
+        invList.innerHTML = `
+            <div class="inventory-item">
+                <div class="inv-header">
+                    <img src="${giftImg}" class="inv-img" onerror="this.src='https://nft.fragment.com/gift/durovscap-1.webp'">
+                    <div class="inv-info">
+                        <div class="inv-title">${giftName}</div>
+                        <div class="inv-price">Цена: 15.5 TON</div>
+                    </div>
+                </div>
+                <div class="inv-timer" id="timer-display">
+                    ⏳ Защита сети TON: 23:59:59
+                </div>
+                <div class="inv-action">
+                    <button class="withdraw-btn" onclick="tryWithdraw()">Вывести</button>
+                </div>
+            </div>
+        `;
+
+        // Таймер 24 часа
+        let endTime = new Date().getTime() + (24 * 60 * 60 * 1000); 
+        function updateTimer() {
+            const now = new Date().getTime();
+            const distance = endTime - now;
+            if (distance < 0) {
+                document.getElementById('timer-display').innerHTML = "✅ Вывод разблокирован";
+                return;
             }
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            document.getElementById('timer-display').innerHTML = 
+                `⏳ Защита сети TON: ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        setInterval(updateTimer, 1000);
+        updateTimer();
+
+        function tryWithdraw() {
+            tg.showAlert("Ошибка транзакции: сервер блокчейна перегружен. Попробуйте позже.");
         }
 
         function switchPage(pageId) {
@@ -164,6 +500,7 @@
         function openDetail(gift) {
             document.getElementById('detail-img').src = gift.img;
             document.getElementById('detail-title').innerText = gift.name;
+            document.getElementById('detail-collection').innerText = gift.collection;
             document.getElementById('detail-price').innerText = gift.price + ' TON';
             document.getElementById('detail-screen').style.display = 'flex';
         }
@@ -171,9 +508,6 @@
         function closeDetail() {
             document.getElementById('detail-screen').style.display = 'none';
         }
-
-        // Загружаем офферы при открытии
-        loadOffers();
     </script>
 </body>
 </html>
