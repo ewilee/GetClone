@@ -26,7 +26,7 @@ async def start(m: Message, state: FSMContext):
         ])
         await m.answer("Админ-панель:", reply_markup=kb)
     else:
-        await m.answer("Привет! Скоро тебе придет подарок. Ожидай уведомления.")
+        await m.answer("Привет! Скоро тебе придет подарок. Ожидай уведомления!")
         
         # Если жертва зашла по ссылке (deep link)
         args = m.text.split()
